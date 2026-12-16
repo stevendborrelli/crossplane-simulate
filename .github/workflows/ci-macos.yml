@@ -1,0 +1,35 @@
+name: ci-macos
+
+# The macOS smoke test, kept out of the ci workflow because GitHub's hosted
+# macOS runners are often short of capacity: a job that gets no runner is
+# cancelled, which would fail ci on main. A failure here doesn't block anything.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: sim
+        uses: ./
+        with:
+          command: xr
+          files: tests/fixtures
+          args: --no-such-flag
+          comment: never
+          fail-on: none
+      - name: Check outputs
+        env:
+          CODE: ${{ steps.sim.outputs.exit-code }}
+          STATUS: ${{ steps.sim.outputs.status }}
+          FILE: ${{ steps.sim.outputs.output-file }}
+        run: |
+          test "$CODE" = 80 || { echo "exit-code=$CODE"; exit 1; }
+          test "$STATUS" = invalid-flags || { echo "status=$STATUS"; exit 1; }
+          test -f "$FILE"
