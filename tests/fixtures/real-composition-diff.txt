@@ -1,0 +1,240 @@
+=== Composition Changes ===
+
+~~~ Composition/apps.demo.example.org
+  apiVersion: apiextensions.crossplane.io/v1
+  kind: Composition
+  metadata:
+    name: apps.demo.example.org
+  spec:
+    compositeTypeRef:
+      apiVersion: demo.example.org/v1alpha1
+      kind: App
+    mode: Pipeline
+    pipeline:
+    - functionRef:
+        name: function-go-templating
+      input:
+        apiVersion: gotemplating.fn.crossplane.io/v1beta1
+        inline:
+          template: |
+            {{- $xr := .observed.composite.resource }}
+            {{- $name := $xr.metadata.name }}
+            {{- $size := $xr.spec.size }}
+            {{- $storage := dict "small" 20 "medium" 100 "large" 500 }}
+            {{- $class := dict "small" "db.small" "medium" "db.medium" "large" "db.xlarge" }}
+            ---
+            apiVersion: nop.crossplane.io/v1alpha1
+            kind: NopResource
+            metadata:
+              name: {{ $name }}-database
+              annotations:
+                {{ setResourceNameAnnotation "database" }}
+              labels:
+                demo.example.org/owner: {{ $xr.spec.owner }}
+            spec:
+              forProvider:
+                fields:
+                  engine: postgres
+                  version: "16"
+                  instanceClass: {{ index $class $size }}
+                  storageGB: {{ index $storage $size }}
+                  multiAZ: {{ eq $xr.spec.environment "prod" }}
++                 backupRetentionDays: {{ if eq $xr.spec.environment "prod" }}30{{ else }}7{{ end }}
+                conditionAfter:
+                  - time: 5s
+                    conditionType: Ready
+                    conditionStatus: "True"
+            ---
+            apiVersion: nop.crossplane.io/v1alpha1
+            kind: NopResource
+            metadata:
+              name: {{ $name }}-bucket
+              annotations:
+                {{ setResourceNameAnnotation "bucket" }}
+              labels:
+                demo.example.org/owner: {{ $xr.spec.owner }}
+            spec:
+              forProvider:
+                fields:
+                  versioning: {{ eq $xr.spec.environment "prod" }}
+-                 lifecycleDays: 30
++                 lifecycleDays: 90
+                conditionAfter:
+                  - time: 5s
+                    conditionType: Ready
+                    conditionStatus: "True"
+            {{- if $xr.spec.cache }}
+            ---
+            apiVersion: nop.crossplane.io/v1alpha1
+            kind: NopResource
+            metadata:
+              name: {{ $name }}-cache
+              annotations:
+                {{ setResourceNameAnnotation "cache" }}
+              labels:
+                demo.example.org/owner: {{ $xr.spec.owner }}
+            spec:
+              forProvider:
+                fields:
+                  engine: redis
+                  nodes: {{ if eq $size "large" }}3{{ else }}1{{ end }}
+                conditionAfter:
+                  - time: 5s
+                    conditionType: Ready
+                    conditionStatus: "True"
+            {{- end }}
+        kind: GoTemplate
+        source: Inline
+      step: render
+    - functionRef:
+        name: function-auto-ready
+      step: ready
+    unusedRevisionHistoryLimit: 1
+
+---
+
+Summary: 1 modified
+
+Applying this composition creates a new CompositionRevision, which 2 composites would adopt.
+
+=== Affected Composite Resources ===
+
+  ⚠ App/checkout (namespace: team-a)
+  ⚠ App/search (namespace: team-b)
+
+Summary: 2 resources with changes
+
+=== Impact Analysis ===
+
+~~~ NopResource/checkout-bucket
+  apiVersion: nop.crossplane.io/v1alpha1
+  kind: NopResource
+  metadata:
+    annotations:
+      crossplane.io/composition-resource-name: bucket
+      crossplane.io/external-name: checkout-bucket
+    finalizers:
+    - finalizer.managedresource.crossplane.io
+    labels:
+      crossplane.io/composite: checkout
+      demo.example.org/owner: team-a
+    name: checkout-bucket
+    namespace: team-a
+  spec:
+    deletionPolicy: Delete
+    forProvider:
+      conditionAfter:
+      - conditionStatus: "True"
+        conditionType: Ready
+        time: 5s
+      fields:
+-       lifecycleDays: 30
++       lifecycleDays: 90
+        versioning: true
+    managementPolicies:
+    - '*'
+    providerConfigRef:
+      name: default
+
+---
+~~~ NopResource/checkout-database
+  apiVersion: nop.crossplane.io/v1alpha1
+  kind: NopResource
+  metadata:
+    annotations:
+      crossplane.io/composition-resource-name: database
+      crossplane.io/external-name: checkout-database
+    finalizers:
+    - finalizer.managedresource.crossplane.io
+    labels:
+      crossplane.io/composite: checkout
+      demo.example.org/owner: team-a
+    name: checkout-database
+    namespace: team-a
+  spec:
+    deletionPolicy: Delete
+    forProvider:
+      conditionAfter:
+      - conditionStatus: "True"
+        conditionType: Ready
+        time: 5s
+      fields:
++       backupRetentionDays: 30
+        engine: postgres
+        instanceClass: db.small
+        multiAZ: true
+        storageGB: 20
+        version: "16"
+    managementPolicies:
+    - '*'
+    providerConfigRef:
+      name: default
+
+---
+~~~ NopResource/search-bucket
+  apiVersion: nop.crossplane.io/v1alpha1
+  kind: NopResource
+  metadata:
+    annotations:
+      crossplane.io/composition-resource-name: bucket
+      crossplane.io/external-name: search-bucket
+    finalizers:
+    - finalizer.managedresource.crossplane.io
+    labels:
+      crossplane.io/composite: search
+      demo.example.org/owner: team-b
+    name: search-bucket
+    namespace: team-b
+  spec:
+    deletionPolicy: Delete
+    forProvider:
+      conditionAfter:
+      - conditionStatus: "True"
+        conditionType: Ready
+        time: 5s
+      fields:
+-       lifecycleDays: 30
++       lifecycleDays: 90
+        versioning: false
+    managementPolicies:
+    - '*'
+    providerConfigRef:
+      name: default
+
+---
+~~~ NopResource/search-database
+  apiVersion: nop.crossplane.io/v1alpha1
+  kind: NopResource
+  metadata:
+    annotations:
+      crossplane.io/composition-resource-name: database
+      crossplane.io/external-name: search-database
+    finalizers:
+    - finalizer.managedresource.crossplane.io
+    labels:
+      crossplane.io/composite: search
+      demo.example.org/owner: team-b
+    name: search-database
+    namespace: team-b
+  spec:
+    deletionPolicy: Delete
+    forProvider:
+      conditionAfter:
+      - conditionStatus: "True"
+        conditionType: Ready
+        time: 5s
+      fields:
++       backupRetentionDays: 7
+        engine: postgres
+        instanceClass: db.medium
+        multiAZ: false
+        storageGB: 100
+        version: "16"
+    managementPolicies:
+    - '*'
+    providerConfigRef:
+      name: default
+
+---
+
+Summary: 4 modified

@@ -1,0 +1,230 @@
+name: crossplane-simulate
+description: >-
+  Preview what applying Crossplane changes would do with `crossplane simulate`
+  (resource, xr, composition or project), and post the plan to the pull request.
+branding:
+  icon: eye
+  color: blue
+
+inputs:
+  command:
+    description: >-
+      Which simulate command to run: `resource` (managed resources), `xr`
+      (composite resources or claims), `composition` (Compositions) or
+      `project` (a Crossplane project).
+    required: true
+  files:
+    description: >-
+      Files or directories to simulate, separated by commas or newlines. Passed
+      as `-f` for resource, xr and composition, and as `--resource-file` for
+      project. Required for resource, xr and composition.
+    required: false
+    default: ""
+  project-file:
+    description: "Project file for `command: project`."
+    required: false
+    default: crossplane-project.yaml
+  output:
+    description: >-
+      Output format: `plan` (field-level plan), `diff` (line diff of each
+      manifest; not supported by `resource`), `json` or `yaml`.
+    required: false
+    default: plan
+  context:
+    description: Kubernetes context to simulate against. Defaults to the current context.
+    required: false
+    default: ""
+  kubeconfig:
+    description: >-
+      Contents of a kubeconfig file to use. Leave empty to use the runner's
+      existing kubeconfig, for example one written by
+      google-github-actions/get-gke-credentials.
+    required: false
+    default: ""
+  namespace:
+    description: "composition and project only: only simulate composite resources in this namespace."
+    required: false
+    default: ""
+  names:
+    description: >-
+      composition and project only: only simulate these composite resources,
+      as `[namespace/]name`, separated by commas or newlines.
+    required: false
+    default: ""
+  skip-plan:
+    description: >-
+      xr, composition and project only: don't run provider diff servers; show
+      only the cluster diff.
+    required: false
+    default: "false"
+  providers:
+    description: YAML file or directory of Provider manifests to run as diff servers, instead of discovering them from the cluster.
+    required: false
+    default: ""
+  image-configs:
+    description: YAML file of ImageConfig manifests that rewrite package paths for pulls.
+    required: false
+    default: ""
+  ignore-paths:
+    description: "xr, composition and project only: paths to leave out of diffs, separated by commas or newlines."
+    required: false
+    default: ""
+  function-credentials:
+    description: "xr, composition and project only: YAML file or directory of Secrets to pass to functions."
+    required: false
+    default: ""
+  render-crossplane-version:
+    description: "xr, composition and project only: version of the Crossplane image that renders (--crossplane-version)."
+    required: false
+    default: ""
+  timeout:
+    description: Max time to simulate one resource, such as `2m`.
+    required: false
+    default: ""
+  args:
+    description: Extra arguments appended to the simulate command, split like a shell would.
+    required: false
+    default: ""
+  working-directory:
+    description: Directory to run the command in.
+    required: false
+    default: "."
+
+  version:
+    description: Crossplane CLI version to install. Simulate needs v2.6.0 or later.
+    required: false
+    default: v2.6.0-rc.1
+  channel:
+    description: Crossplane CLI release channel.
+    required: false
+    default: stable
+  checksum:
+    description: >-
+      SHA-256 of the Crossplane CLI binary for this runner's platform. When
+      empty, the binary is checked against the .sha256 file published next to it.
+    required: false
+    default: ""
+  cache:
+    description: Cache the Crossplane CLI binary with actions/cache.
+    required: false
+    default: "true"
+
+  comment:
+    description: >-
+      When to post the result as a pull request comment: `always`, `changes`
+      (only when the simulation finds changes, failing resources or errors;
+      an existing comment is still updated) or `never`.
+    required: false
+    default: always
+  comment-mode:
+    description: >-
+      `update` edits this action's previous comment in place, `recreate`
+      deletes it and posts a new one at the bottom of the thread, and `new`
+      always posts another comment.
+    required: false
+    default: update
+  comment-key:
+    description: >-
+      Identifies this action's comment, so that several simulate steps in one
+      pull request each keep their own comment. Defaults to the command and
+      working directory.
+    required: false
+    default: ""
+  title:
+    description: Heading for the comment and job summary.
+    required: false
+    default: ""
+  colors:
+    description: >-
+      Color the comment with a `diff` code block: additions green, removals
+      red, changes orange. Set to `false` for plain text.
+    required: false
+    default: "true"
+  job-summary:
+    description: Write the result to the job summary.
+    required: false
+    default: "true"
+  pr-number:
+    description: Pull request to comment on. Detected from the event when empty.
+    required: false
+    default: ""
+  github-token:
+    description: "Token used to post the comment. Needs `pull-requests: write`."
+    required: false
+    default: ${{ github.token }}
+  fail-on:
+    description: >-
+      Results that fail the step, separated by commas: `error` (the simulation
+      failed, validation failed, or a flag was invalid), `changes`, `failing`
+      (a resource was failing before apply). Use `none` to never fail.
+    required: false
+    default: error
+
+outputs:
+  exit-code:
+    description: Exit code of the simulate command (0, 1, 2, 3, 4, 7, 80 or 130).
+    value: ${{ steps.simulate.outputs.exit-code }}
+  status:
+    description: >-
+      no-changes, changes, failing, changes-and-failing, error,
+      validation-error, invalid-flags or interrupted.
+    value: ${{ steps.simulate.outputs.status }}
+  has-changes:
+    description: "`true` when the simulation found changes."
+    value: ${{ steps.simulate.outputs.has-changes }}
+  has-failing:
+    description: "`true` when a resource was failing before apply."
+    value: ${{ steps.simulate.outputs.has-failing }}
+  output-file:
+    description: Path of the file holding the command's full output.
+    value: ${{ steps.simulate.outputs.output-file }}
+  comment-url:
+    description: URL of the pull request comment, when one was posted.
+    value: ${{ steps.simulate.outputs.comment-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Crossplane CLI
+      id: install
+      uses: crossplane-contrib/setup-crossplane-action@98ad41f49e3de6a92151af4986d247a8168a68f4 # v0.2.0
+      with:
+        version: ${{ inputs.version }}
+        channel: ${{ inputs.channel }}
+        checksum: ${{ inputs.checksum }}
+        cache: ${{ inputs.cache }}
+
+    - name: Simulate
+      id: simulate
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        CROSSPLANE_BIN: ${{ steps.install.outputs.path }}
+        CROSSPLANE_CLI_VERSION: ${{ steps.install.outputs.version }}
+        INPUT_COMMAND: ${{ inputs.command }}
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_PROJECT_FILE: ${{ inputs.project-file }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        INPUT_CONTEXT: ${{ inputs.context }}
+        INPUT_KUBECONFIG: ${{ inputs.kubeconfig }}
+        INPUT_NAMESPACE: ${{ inputs.namespace }}
+        INPUT_NAMES: ${{ inputs.names }}
+        INPUT_SKIP_PLAN: ${{ inputs.skip-plan }}
+        INPUT_PROVIDERS: ${{ inputs.providers }}
+        INPUT_IMAGE_CONFIGS: ${{ inputs.image-configs }}
+        INPUT_IGNORE_PATHS: ${{ inputs.ignore-paths }}
+        INPUT_FUNCTION_CREDENTIALS: ${{ inputs.function-credentials }}
+        INPUT_RENDER_CROSSPLANE_VERSION: ${{ inputs.render-crossplane-version }}
+        INPUT_TIMEOUT: ${{ inputs.timeout }}
+        INPUT_ARGS: ${{ inputs.args }}
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_COMMENT_MODE: ${{ inputs.comment-mode }}
+        INPUT_COMMENT_KEY: ${{ inputs.comment-key }}
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_COLORS: ${{ inputs.colors }}
+        INPUT_JOB_SUMMARY: ${{ inputs.job-summary }}
+        INPUT_PR_NUMBER: ${{ inputs.pr-number }}
+        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+      run: python3 "$GITHUB_ACTION_PATH/src/simulate.py"

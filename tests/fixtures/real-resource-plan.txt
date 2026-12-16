@@ -1,0 +1,32 @@
+[?] NopResource.nop.crossplane.io team-a/events-topic (create)
+    (approximate: no diff server for NopResource.nop.crossplane.io)
+    spec:
+      + deletionPolicy: "Delete"
+      forProvider:
+        conditionAfter[0]:
+          + conditionStatus: "True"
+          + conditionType: "Ready"
+          + time: "5s"
+        fields:
+          + partitions: 6
+          + subscribers[0]: "orders-queue"
+          + type: "topic"
+      + managementPolicies[0]: "*"
+      providerConfigRef:
+        + name: "default"
+
+[?] NopResource.nop.crossplane.io team-a/orders-queue (update)
+    (approximate: no diff server for NopResource.nop.crossplane.io)
+    spec:
+      forProvider:
+        fields:
+          ~ retentionDays: 4 -> 14
+          ~ visibilityTimeoutSeconds: 30 -> 60
+
+[?] NopResource.nop.crossplane.io team-b/public-dns (no-op)
+    (approximate: no diff server for NopResource.nop.crossplane.io)
+
+Plan: 1 to add, 1 to change, 0 to destroy.
+
+Warning: 3 results are approximate, computed client-side without a provider diff
+server: no replacement detection, no computed values.

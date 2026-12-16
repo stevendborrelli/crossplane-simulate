@@ -1,0 +1,19 @@
+{
+  "formatVersion": "0.2",
+  "errored": false,
+  "summary": {"create": 1, "update": 1, "destroy": 0, "replace": 1, "noop": 1, "approximate": 0, "errored": 0,
+              "health": {"unhealthyComposites": 0, "failing": 1, "notReady": 0, "paused": 0}, "deferred": 0},
+  "composites": [{"ref": {"apiVersion": "demo.example.org/v1alpha1", "kind": "App", "name": "checkout", "namespace": "team-a"}, "status": "changed"}],
+  "plans": [
+    {"apiVersion": "nop.crossplane.io/v1alpha1", "kind": "NopResource", "name": "checkout-database", "namespace": "team-a", "action": "replace",
+     "changes": [
+       {"path": "spec.forProvider.fields.engine", "actual": {"value": "mysql"}, "planned": {"value": "postgres"}, "requiresReplace": true},
+       {"path": "status.atProvider.fields.id", "actual": {"value": "db-old"}, "planned": {"unknown": true}, "origin": "provider"}
+     ]},
+    {"apiVersion": "nop.crossplane.io/v1alpha1", "kind": "NopResource", "name": "checkout-cache", "namespace": "team-a", "action": "create",
+     "changes": [{"path": "spec.forProvider.fields.password", "planned": {"sensitive": true}}]},
+    {"apiVersion": "nop.crossplane.io/v1alpha1", "kind": "NopResource", "name": "orders-queue", "namespace": "team-a", "action": "update", "approximate": true,
+     "changes": [{"path": "spec.forProvider.fields.description", "actual": {"value": "a"}}]},
+    {"apiVersion": "nop.crossplane.io/v1alpha1", "kind": "NopResource", "name": "checkout-bucket", "namespace": "team-a", "action": "no-op"}
+  ]
+}

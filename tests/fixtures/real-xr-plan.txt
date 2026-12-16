@@ -1,0 +1,39 @@
+XR: App.demo.example.org team-a/checkout
+  [~] App.demo.example.org team-a/checkout (update)
+      spec:
+        ~ cache: false -> true
+        ~ size: "small" -> "large"
+
+  [+] NopResource.nop.crossplane.io team-a/checkout-cache (create)
+      metadata:
+        annotations:
+          + crossplane.io/composition-resource-name: "cache"
+        labels:
+          + crossplane.io/composite: "checkout"
+          + demo.example.org/owner: "team-a"
+      spec:
+        + deletionPolicy: "Delete"
+        forProvider:
+          conditionAfter[0]:
+            + conditionStatus: "True"
+            + conditionType: "Ready"
+            + time: "5s"
+          fields:
+            + engine: "redis"
+            + nodes: 3
+        + managementPolicies[0]: "*"
+        providerConfigRef:
+          + name: "default"
+
+  [~] NopResource.nop.crossplane.io team-a/checkout-database (update)
+      spec:
+        forProvider:
+          fields:
+            ~ instanceClass: "db.small" -> "db.xlarge"
+            ~ storageGB: 20 -> 500
+
+XR: App.demo.example.org team-b/search
+
+Plan: 1 to add, 2 to change, 0 to destroy.
+
+Note: Provider plan not run: no provider diff server planned these resources.

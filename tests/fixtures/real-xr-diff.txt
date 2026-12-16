@@ -1,0 +1,102 @@
+=== App/team-a/checkout ===
+
+~~~ App/checkout
+  apiVersion: demo.example.org/v1alpha1
+  kind: App
+  metadata:
+    finalizers:
+    - composite.apiextensions.crossplane.io
+    labels:
+      crossplane.io/composite: checkout
+    name: checkout
+    namespace: team-a
+  spec:
+-   cache: false
++   cache: true
+    crossplane:
+      compositionRef:
+        name: apps.demo.example.org
+      compositionRevisionRef:
+        name: apps.demo.example.org-b9fe9e4
+      compositionUpdatePolicy: Automatic
+    environment: prod
+    owner: team-a
+-   size: small
++   size: large
+
+---
++++ NopResource/checkout-cache
++ apiVersion: nop.crossplane.io/v1alpha1
++ kind: NopResource
++ metadata:
++   annotations:
++     crossplane.io/composition-resource-name: cache
++   labels:
++     crossplane.io/composite: checkout
++     demo.example.org/owner: team-a
++   name: checkout-cache
++   namespace: team-a
++ spec:
++   deletionPolicy: Delete
++   forProvider:
++     conditionAfter:
++     - conditionStatus: "True"
++       conditionType: Ready
++       time: 5s
++     fields:
++       engine: redis
++       nodes: 3
++   managementPolicies:
++   - '*'
++   providerConfigRef:
++     name: default
+
+---
+~~~ NopResource/checkout-database
+  apiVersion: nop.crossplane.io/v1alpha1
+  kind: NopResource
+  metadata:
+    annotations:
+      crossplane.io/composition-resource-name: database
+      crossplane.io/external-name: checkout-database
+    finalizers:
+    - finalizer.managedresource.crossplane.io
+    labels:
+      crossplane.io/composite: checkout
+      demo.example.org/owner: team-a
+    name: checkout-database
+    namespace: team-a
+  spec:
+    deletionPolicy: Delete
+    forProvider:
+      conditionAfter:
+      - conditionStatus: "True"
+        conditionType: Ready
+        time: 5s
+      fields:
+        engine: postgres
+-       instanceClass: db.small
+-       multiAZ: true
+-       storageGB: 20
++       instanceClass: db.xlarge
++       multiAZ: true
++       storageGB: 500
+        version: "16"
+    managementPolicies:
+    - '*'
+    providerConfigRef:
+      name: default
+  
+  
+  
+
+---
+
+Summary: 1 added, 2 modified
+
+=== App/team-b/search ===
+
+No changes.
+
+================================================================================
+Total: 1 added, 2 modified across 2 XRs (1 unchanged)

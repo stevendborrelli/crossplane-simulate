@@ -1,0 +1,442 @@
+{
+  "formatVersion": "0.2",
+  "errored": false,
+  "summary": {
+    "create": 1,
+    "update": 2,
+    "destroy": 0,
+    "replace": 0,
+    "noop": 1,
+    "approximate": 0,
+    "errored": 0,
+    "health": {
+      "unhealthyComposites": 0,
+      "failing": 0,
+      "notReady": 0,
+      "paused": 0
+    },
+    "deferred": 0
+  },
+  "composites": [
+    {
+      "ref": {
+        "apiVersion": "demo.example.org/v1alpha1",
+        "kind": "App",
+        "name": "checkout",
+        "namespace": "team-a"
+      },
+      "status": "changed",
+      "health": {
+        "state": "healthy",
+        "synced": {
+          "status": "True",
+          "reason": "ReconcileSuccess"
+        },
+        "ready": {
+          "status": "True",
+          "reason": "Available"
+        }
+      }
+    },
+    {
+      "ref": {
+        "apiVersion": "demo.example.org/v1alpha1",
+        "kind": "App",
+        "name": "search",
+        "namespace": "team-b"
+      },
+      "status": "unchanged",
+      "health": {
+        "state": "healthy",
+        "synced": {
+          "status": "True",
+          "reason": "ReconcileSuccess"
+        },
+        "ready": {
+          "status": "True",
+          "reason": "Available"
+        }
+      }
+    }
+  ],
+  "plans": [
+    {
+      "apiVersion": "demo.example.org/v1alpha1",
+      "kind": "App",
+      "name": "checkout",
+      "namespace": "team-a",
+      "action": "update",
+      "changes": [
+        {
+          "path": "spec.cache",
+          "actual": {
+            "value": false
+          },
+          "planned": {
+            "value": true
+          }
+        },
+        {
+          "path": "spec.size",
+          "actual": {
+            "value": "small"
+          },
+          "planned": {
+            "value": "large"
+          }
+        }
+      ],
+      "composite": {
+        "apiVersion": "demo.example.org/v1alpha1",
+        "kind": "App",
+        "name": "checkout",
+        "namespace": "team-a"
+      },
+      "before": {
+        "apiVersion": "demo.example.org/v1alpha1",
+        "kind": "App",
+        "metadata": {
+          "finalizers": [
+            "composite.apiextensions.crossplane.io"
+          ],
+          "labels": {
+            "crossplane.io/composite": "checkout"
+          },
+          "name": "checkout",
+          "namespace": "team-a"
+        },
+        "spec": {
+          "cache": false,
+          "crossplane": {
+            "compositionRef": {
+              "name": "apps.demo.example.org"
+            },
+            "compositionRevisionRef": {
+              "name": "apps.demo.example.org-b9fe9e4"
+            },
+            "compositionUpdatePolicy": "Automatic"
+          },
+          "environment": "prod",
+          "owner": "team-a",
+          "size": "small"
+        }
+      },
+      "after": {
+        "apiVersion": "demo.example.org/v1alpha1",
+        "kind": "App",
+        "metadata": {
+          "finalizers": [
+            "composite.apiextensions.crossplane.io"
+          ],
+          "labels": {
+            "crossplane.io/composite": "checkout"
+          },
+          "name": "checkout",
+          "namespace": "team-a"
+        },
+        "spec": {
+          "cache": true,
+          "crossplane": {
+            "compositionRef": {
+              "name": "apps.demo.example.org"
+            },
+            "compositionRevisionRef": {
+              "name": "apps.demo.example.org-b9fe9e4"
+            },
+            "compositionUpdatePolicy": "Automatic"
+          },
+          "environment": "prod",
+          "owner": "team-a",
+          "size": "large"
+        }
+      },
+      "health": {
+        "state": "healthy",
+        "synced": {
+          "status": "True",
+          "reason": "ReconcileSuccess"
+        },
+        "ready": {
+          "status": "True",
+          "reason": "Available"
+        }
+      }
+    },
+    {
+      "apiVersion": "nop.crossplane.io/v1alpha1",
+      "kind": "NopResource",
+      "name": "checkout-cache",
+      "namespace": "team-a",
+      "action": "create",
+      "changes": [
+        {
+          "path": "metadata.annotations[crossplane.io/composition-resource-name]",
+          "planned": {
+            "value": "cache"
+          }
+        },
+        {
+          "path": "metadata.labels[crossplane.io/composite]",
+          "planned": {
+            "value": "checkout"
+          }
+        },
+        {
+          "path": "metadata.labels[demo.example.org/owner]",
+          "planned": {
+            "value": "team-a"
+          }
+        },
+        {
+          "path": "spec.deletionPolicy",
+          "planned": {
+            "value": "Delete"
+          }
+        },
+        {
+          "path": "spec.forProvider.conditionAfter[0].conditionStatus",
+          "planned": {
+            "value": "True"
+          }
+        },
+        {
+          "path": "spec.forProvider.conditionAfter[0].conditionType",
+          "planned": {
+            "value": "Ready"
+          }
+        },
+        {
+          "path": "spec.forProvider.conditionAfter[0].time",
+          "planned": {
+            "value": "5s"
+          }
+        },
+        {
+          "path": "spec.forProvider.fields.engine",
+          "planned": {
+            "value": "redis"
+          }
+        },
+        {
+          "path": "spec.forProvider.fields.nodes",
+          "planned": {
+            "value": 3
+          }
+        },
+        {
+          "path": "spec.managementPolicies[0]",
+          "planned": {
+            "value": "*"
+          }
+        },
+        {
+          "path": "spec.providerConfigRef.name",
+          "planned": {
+            "value": "default"
+          }
+        }
+      ],
+      "composite": {
+        "apiVersion": "demo.example.org/v1alpha1",
+        "kind": "App",
+        "name": "checkout",
+        "namespace": "team-a"
+      },
+      "after": {
+        "apiVersion": "nop.crossplane.io/v1alpha1",
+        "kind": "NopResource",
+        "metadata": {
+          "annotations": {
+            "crossplane.io/composition-resource-name": "cache"
+          },
+          "labels": {
+            "crossplane.io/composite": "checkout",
+            "demo.example.org/owner": "team-a"
+          },
+          "name": "checkout-cache",
+          "namespace": "team-a"
+        },
+        "spec": {
+          "deletionPolicy": "Delete",
+          "forProvider": {
+            "conditionAfter": [
+              {
+                "conditionStatus": "True",
+                "conditionType": "Ready",
+                "time": "5s"
+              }
+            ],
+            "fields": {
+              "engine": "redis",
+              "nodes": 3
+            }
+          },
+          "managementPolicies": [
+            "*"
+          ],
+          "providerConfigRef": {
+            "name": "default"
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "nop.crossplane.io/v1alpha1",
+      "kind": "NopResource",
+      "name": "checkout-database",
+      "namespace": "team-a",
+      "action": "update",
+      "changes": [
+        {
+          "path": "spec.forProvider.fields.instanceClass",
+          "actual": {
+            "value": "db.small"
+          },
+          "planned": {
+            "value": "db.xlarge"
+          }
+        },
+        {
+          "path": "spec.forProvider.fields.storageGB",
+          "actual": {
+            "value": 20
+          },
+          "planned": {
+            "value": 500
+          }
+        }
+      ],
+      "composite": {
+        "apiVersion": "demo.example.org/v1alpha1",
+        "kind": "App",
+        "name": "checkout",
+        "namespace": "team-a"
+      },
+      "before": {
+        "apiVersion": "nop.crossplane.io/v1alpha1",
+        "kind": "NopResource",
+        "metadata": {
+          "annotations": {
+            "crossplane.io/composition-resource-name": "database",
+            "crossplane.io/external-name": "checkout-database"
+          },
+          "finalizers": [
+            "finalizer.managedresource.crossplane.io"
+          ],
+          "labels": {
+            "crossplane.io/composite": "checkout",
+            "demo.example.org/owner": "team-a"
+          },
+          "name": "checkout-database",
+          "namespace": "team-a"
+        },
+        "spec": {
+          "deletionPolicy": "Delete",
+          "forProvider": {
+            "conditionAfter": [
+              {
+                "conditionStatus": "True",
+                "conditionType": "Ready",
+                "time": "5s"
+              }
+            ],
+            "fields": {
+              "engine": "postgres",
+              "instanceClass": "db.small",
+              "multiAZ": true,
+              "storageGB": 20,
+              "version": "16"
+            }
+          },
+          "managementPolicies": [
+            "*"
+          ],
+          "providerConfigRef": {
+            "name": "default"
+          }
+        }
+      },
+      "after": {
+        "apiVersion": "nop.crossplane.io/v1alpha1",
+        "kind": "NopResource",
+        "metadata": {
+          "annotations": {
+            "crossplane.io/composition-resource-name": "database",
+            "crossplane.io/external-name": "checkout-database"
+          },
+          "finalizers": [
+            "finalizer.managedresource.crossplane.io"
+          ],
+          "labels": {
+            "crossplane.io/composite": "checkout",
+            "demo.example.org/owner": "team-a"
+          },
+          "name": "checkout-database",
+          "namespace": "team-a"
+        },
+        "spec": {
+          "deletionPolicy": "Delete",
+          "forProvider": {
+            "conditionAfter": [
+              {
+                "conditionStatus": "True",
+                "conditionType": "Ready",
+                "time": "5s"
+              }
+            ],
+            "fields": {
+              "engine": "postgres",
+              "instanceClass": "db.xlarge",
+              "multiAZ": true,
+              "storageGB": 500,
+              "version": "16"
+            }
+          },
+          "managementPolicies": [
+            "*"
+          ],
+          "providerConfigRef": {
+            "name": "default"
+          }
+        }
+      },
+      "health": {
+        "state": "healthy",
+        "synced": {
+          "status": "True",
+          "reason": "ReconcileSuccess"
+        },
+        "ready": {
+          "status": "True"
+        }
+      }
+    },
+    {
+      "apiVersion": "demo.example.org/v1alpha1",
+      "kind": "App",
+      "name": "search",
+      "namespace": "team-b",
+      "action": "no-op",
+      "composite": {
+        "apiVersion": "demo.example.org/v1alpha1",
+        "kind": "App",
+        "name": "search",
+        "namespace": "team-b"
+      },
+      "health": {
+        "state": "healthy",
+        "synced": {
+          "status": "True",
+          "reason": "ReconcileSuccess"
+        },
+        "ready": {
+          "status": "True",
+          "reason": "Available"
+        }
+      }
+    }
+  ],
+  "notes": [
+    "Provider plan not run: no provider diff server planned these resources."
+  ]
+}

@@ -1,0 +1,15 @@
+[32m+++ NopResource/checkout-cache[0m
+[32m+ apiVersion: nop.crossplane.io/v1alpha1[0m
+[32m+ kind: NopResource[0m
+---
+~~~ NopResource/checkout-database
+  apiVersion: nop.crossplane.io/v1alpha1
+  spec:
+    forProvider:
+      fields:
+[31m-       storageGB: 20[0m
+[32m+       storageGB: 500  # forces replacement[0m
+---
+--- NopResource/checkout-queue
+[31m- apiVersion: nop.crossplane.io/v1alpha1[0m
+---

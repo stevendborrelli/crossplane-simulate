@@ -1,0 +1,42 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -v
+
+  smoke:
+    # Installs the CLI through the action and runs it without a cluster: an
+    # unknown flag must come back as exit code 80 without failing the step.
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: sim
+        uses: ./
+        with:
+          command: xr
+          files: tests/fixtures
+          args: --no-such-flag
+          comment: never
+          fail-on: none
+      - name: Check outputs
+        env:
+          CODE: ${{ steps.sim.outputs.exit-code }}
+          STATUS: ${{ steps.sim.outputs.status }}
+          FILE: ${{ steps.sim.outputs.output-file }}
+        run: |
+          test "$CODE" = 80 || { echo "exit-code=$CODE"; exit 1; }
+          test "$STATUS" = invalid-flags || { echo "status=$STATUS"; exit 1; }
+          test -f "$FILE"

@@ -1,0 +1,24 @@
+[~] Composition.apiextensions.crossplane.io apps.demo.example.org (update)
+    Applying this creates a new CompositionRevision, which 1 composite would adopt.
+    spec:
+      pipeline[0]:
+        input:
+          ~ region: "us-west-1" -> "us-east-1"
+
+XR: App.demo.example.org team-a/checkout
+  [~] NopResource.nop.crossplane.io team-a/checkout-database (update)
+      spec:
+        forProvider:
+          ~ fields.engine: "mysql" -> "postgres"  # forces replacement
+          ~ fields.storageGB: 20 -> 500
+  [+] NopResource.nop.crossplane.io team-a/checkout-cache (create)
+      spec:
+        forProvider:
+          + fields.engine: "redis"
+          + fields.endpoint: (known after apply)
+  [-] NopResource.nop.crossplane.io team-a/checkout-queue (delete)
+  [=] NopResource.nop.crossplane.io team-a/checkout-bucket (no-op)
+
+Plan: 1 to add, 1 to change, 1 to destroy, 1 requires replacement.
+
+Warning: 1 resource has fields that force replacement: spec.forProvider.fields.engine.

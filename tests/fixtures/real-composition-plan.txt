@@ -1,0 +1,37 @@
+[~] Composition.apiextensions.crossplane.io apps.demo.example.org (update)
+    Applying this creates a new CompositionRevision, which 2 composites would adopt.
+    spec:
+      pipeline[0]:
+        input:
+          inline:
+            ~ template: "{{- $xr := .observed.composite.resource }}\n{{- $name := $xr.metadata.name }}\n{{- $size := $xr.spec.size }}\n{{- $storage := dict \"small\" 20 \"medium\" 100 \"large\" 500 }}\n{{- $class := dict \"small\" \"db.small\" \"medium\" \"db.medium\" \"large\" \"db.xlarge\" }}\n---\napiVersion: nop.crossplane.io/v1alpha1\nkind: NopResource\nmetadata:\n  name: {{ $name }}-database\n  annotations:\n    {{ setResourceNameAnnotation \"database\" }}\n  labels:\n    demo.example.org/owner: {{ $xr.spec.owner }}\nspec:\n  forProvider:\n    fields:\n      engine: postgres\n      version: \"16\"\n      instanceClass: {{ index $class $size }}\n      storageGB: {{ index $storage $size }}\n      multiAZ: {{ eq $xr.spec.environment \"prod\" }}\n    conditionAfter:\n      - time: 5s\n        conditionType: Ready\n        conditionStatus: \"True\"\n---\napiVersion: nop.crossplane.io/v1alpha1\nkind: NopResource\nmetadata:\n  name: {{ $name }}-bucket\n  annotations:\n    {{ setResourceNameAnnotation \"bucket\" }}\n  labels:\n    demo.example.org/owner: {{ $xr.spec.owner }}\nspec:\n  forProvider:\n    fields:\n      versioning: {{ eq $xr.spec.environment \"prod\" }}\n      lifecycleDays: 30\n    conditionAfter:\n      - time: 5s\n        conditionType: Ready\n        conditionStatus: \"True\"\n{{- if $xr.spec.cache }}\n---\napiVersion: nop.crossplane.io/v1alpha1\nkind: NopResource\nmetadata:\n  name: {{ $name }}-cache\n  annotations:\n    {{ setResourceNameAnnotation \"cache\" }}\n  labels:\n    demo.example.org/owner: {{ $xr.spec.owner }}\nspec:\n  forProvider:\n    fields:\n      engine: redis\n      nodes: {{ if eq $size \"large\" }}3{{ else }}1{{ end }}\n    conditionAfter:\n      - time: 5s\n        conditionType: Ready\n        conditionStatus: \"True\"\n{{- end }}\n" -> "{{- $xr := .observed.composite.resource }}\n{{- $name := $xr.metadata.name }}\n{{- $size := $xr.spec.size }}\n{{- $storage := dict \"small\" 20 \"medium\" 100 \"large\" 500 }}\n{{- $class := dict \"small\" \"db.small\" \"medium\" \"db.medium\" \"large\" \"db.xlarge\" }}\n---\napiVersion: nop.crossplane.io/v1alpha1\nkind: NopResource\nmetadata:\n  name: {{ $name }}-database\n  annotations:\n    {{ setResourceNameAnnotation \"database\" }}\n  labels:\n    demo.example.org/owner: {{ $xr.spec.owner }}\nspec:\n  forProvider:\n    fields:\n      engine: postgres\n      version: \"16\"\n      instanceClass: {{ index $class $size }}\n      storageGB: {{ index $storage $size }}\n      multiAZ: {{ eq $xr.spec.environment \"prod\" }}\n      backupRetentionDays: {{ if eq $xr.spec.environment \"prod\" }}30{{ else }}7{{ end }}\n    conditionAfter:\n      - time: 5s\n        conditionType: Ready\n        conditionStatus: \"True\"\n---\napiVersion: nop.crossplane.io/v1alpha1\nkind: NopResource\nmetadata:\n  name: {{ $name }}-bucket\n  annotations:\n    {{ setResourceNameAnnotation \"bucket\" }}\n  labels:\n    demo.example.org/owner: {{ $xr.spec.owner }}\nspec:\n  forProvider:\n    fields:\n      versioning: {{ eq $xr.spec.environment \"prod\" }}\n      lifecycleDays: 90\n    conditionAfter:\n      - time: 5s\n        conditionType: Ready\n        conditionStatus: \"True\"\n{{- if $xr.spec.cache }}\n---\napiVersion: nop.crossplane.io/v1alpha1\nkind: NopResource\nmetadata:\n  name: {{ $name }}-cache\n  annotations:\n    {{ setResourceNameAnnotation \"cache\" }}\n  labels:\n    demo.example.org/owner: {{ $xr.spec.owner }}\nspec:\n  forProvider:\n    fields:\n      engine: redis\n      nodes: {{ if eq $size \"large\" }}3{{ else }}1{{ end }}\n    conditionAfter:\n      - time: 5s\n        conditionType: Ready\n        conditionStatus: \"True\"\n{{- end }}\n"
+
+XR: App.demo.example.org team-a/checkout
+  [~] NopResource.nop.crossplane.io team-a/checkout-bucket (update)
+      spec:
+        forProvider:
+          fields:
+            ~ lifecycleDays: 30 -> 90
+
+  [~] NopResource.nop.crossplane.io team-a/checkout-database (update)
+      spec:
+        forProvider:
+          fields:
+            + backupRetentionDays: 30
+
+XR: App.demo.example.org team-b/search
+  [~] NopResource.nop.crossplane.io team-b/search-bucket (update)
+      spec:
+        forProvider:
+          fields:
+            ~ lifecycleDays: 30 -> 90
+
+  [~] NopResource.nop.crossplane.io team-b/search-database (update)
+      spec:
+        forProvider:
+          fields:
+            + backupRetentionDays: 7
+
+Plan: 0 to add, 5 to change, 0 to destroy.
+
+Note: Provider plan not run: no provider diff server planned these resources.
