@@ -18,9 +18,18 @@ jobs:
     # Installs the CLI through the action and runs it without a cluster: an
     # unknown flag must come back as exit code 80 without failing the step.
     strategy:
+      fail-fast: false
       matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+        optional: [false]
+        include:
+          # GitHub's hosted macOS arm64 runners are often short of capacity, and
+          # a job that gets none is cancelled without running. macOS still runs
+          # when it can, but doesn't fail the build.
+          - runner: macos-latest
+            optional: true
     runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.optional }}
     steps:
       - uses: actions/checkout@v4
       - id: sim
