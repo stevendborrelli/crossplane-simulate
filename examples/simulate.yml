@@ -35,7 +35,7 @@ jobs:
           location: ${{ vars.GKE_LOCATION }}
 
       - id: sim
-        uses: stevendborrelli/crossplane-simulate@main
+        uses: stevendborrelli/crossplane-simulate-action@main
         with:
           command: ${{ matrix.command }}
           files: ${{ matrix.files }}

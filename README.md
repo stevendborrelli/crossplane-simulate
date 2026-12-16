@@ -118,7 +118,7 @@ jobs:
           cluster_name: ${{ vars.GKE_CLUSTER }}
           location: ${{ vars.GKE_LOCATION }}
 
-      - uses: stevendborrelli/crossplane-simulate@main
+      - uses: stevendborrelli/crossplane-simulate-action@main
         with:
           command: xr
           files: examples/
@@ -128,7 +128,7 @@ jobs:
 
 ```yaml
 # Managed resources, planned by their providers.
-- uses: stevendborrelli/crossplane-simulate@main
+- uses: stevendborrelli/crossplane-simulate-action@main
   with:
     command: resource
     files: |
@@ -136,7 +136,7 @@ jobs:
       managed/service-account.yaml
 
 # Changed Compositions, for the composite resources in one namespace.
-- uses: stevendborrelli/crossplane-simulate@main
+- uses: stevendborrelli/crossplane-simulate-action@main
   with:
     command: composition
     files: apis/
@@ -144,7 +144,7 @@ jobs:
     output: diff
 
 # A project, plus an example composite resource for a new Composition.
-- uses: stevendborrelli/crossplane-simulate@main
+- uses: stevendborrelli/crossplane-simulate-action@main
   with:
     command: project
     project-file: crossplane-project.yaml
@@ -158,7 +158,7 @@ Each step keeps its own comment, keyed by command, working directory and
 files. Set `comment-key` and `title` when that isn't enough to tell them apart:
 
 ```yaml
-- uses: stevendborrelli/crossplane-simulate@main
+- uses: stevendborrelli/crossplane-simulate-action@main
   with:
     command: xr
     files: examples/
@@ -166,7 +166,7 @@ files. Set `comment-key` and `title` when that isn't enough to tell them apart:
     comment-key: staging
     title: Staging
 
-- uses: stevendborrelli/crossplane-simulate@main
+- uses: stevendborrelli/crossplane-simulate-action@main
   with:
     command: xr
     files: examples/
@@ -184,7 +184,7 @@ fail and decide in a later step from the outputs:
 
 ```yaml
 - id: sim
-  uses: stevendborrelli/crossplane-simulate@main
+  uses: stevendborrelli/crossplane-simulate-action@main
   with:
     command: xr
     files: examples/
